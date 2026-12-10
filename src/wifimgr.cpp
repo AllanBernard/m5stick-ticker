@@ -20,7 +20,8 @@ static std::vector<BadNet> bad;
 static std::vector<std::string> tried;
 static Choice cur;
 static std::string curSsid;
-static uint32_t deadline = 0, nextScan = 0;
+static uint32_t deadline = 0, nextScan = 0, rescanMs = 0;
+static const uint32_t RESCAN_MAX_MS = 300000;  // with nothing usable in range the gap doubles up to 5 min
 static char status[48] = "Starting Wi-Fi...";
 
 static int64_t secs() { return esp_timer_get_time() / 1000000; }
@@ -46,7 +47,8 @@ static void startScan() {
 static void goOffline() {
   WiFi.disconnect();
   st = St::Offline;
-  nextScan = millis() + RESCAN_MS;
+  rescanMs = rescanMs ? std::min(rescanMs * 2, RESCAN_MAX_MS) : RESCAN_MS;
+  nextScan = millis() + rescanMs;
   snprintf(status, sizeof status, list.nets.empty() && !list.allowOpen ? "No networks saved"
                                                                        : "No usable Wi-Fi in range");
 }
@@ -118,6 +120,7 @@ void wifiLoop() {
           return joinNext();
         }
         st = St::Online;
+        rescanMs = 0;
         Serial.printf("online on %s (%s)\n", curSsid.c_str(), WiFi.localIP().toString().c_str());
         return;
       }
@@ -161,6 +164,7 @@ const char* wifiLinkSsid() { return wifiLinkUp() ? curSsid.c_str() : ""; }
 void wifiResume() {
   WiFi.mode(WIFI_STA);
   bad.clear();
+  rescanMs = 0;
   if (wifiLinkUp()) {
     st = St::Online;
     return;

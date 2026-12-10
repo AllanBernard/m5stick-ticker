@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.0.1"
 
 // Refresh intervals, in seconds.
 constexpr int64_t QUOTE_OPEN_S = 60;  // while a pre, regular or post session is open
